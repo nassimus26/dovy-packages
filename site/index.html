@@ -17,6 +17,9 @@ h1{margin-bottom:.2rem}.v{color:#666;margin-top:0}
 <p class="v">Version @VERSION@ · <a href="https://dovy.cc">dovy.cc</a> · <a href="https://dovy.cc/docs/24-tools-and-plugins.html">all downloads</a></p>
 <p>Signed package repositories for the <code>dovy</code> command. The packages need glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10 and later. Signing key: <a href="dovy.asc">dovy.asc</a>, fingerprint <code>@FINGERPRINT@</code>.</p>
 <h2>Debian and Ubuntu (apt)</h2>
+<pre><code>curl -fsSL https://dovy.cc/apt.sh | sudo sh
+sudo apt install dovy</code></pre>
+<p>or by hand:</p>
 <pre><code>sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://nassimus26.github.io/dovy-packages/dovy.gpg | sudo tee /etc/apt/keyrings/dovy.gpg &gt;/dev/null
 curl -fsSL https://nassimus26.github.io/dovy-packages/apt/dovy.sources | sudo tee /etc/apt/sources.list.d/dovy.sources &gt;/dev/null
