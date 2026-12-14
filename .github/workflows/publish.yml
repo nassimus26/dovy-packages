@@ -1,0 +1,189 @@
+# Publishes each release of nassimus26/dovy in the apt and dnf repositories
+# (GitHub Pages of this repository), the Scoop bucket (bucket/dovy.json) and
+# the winget manifests (winget/), then installs it from each repository to
+# check.
+#
+# The release workflow of nassimus26/dovy dispatches `dovy-release` here when
+# it has a PACKAGES_TOKEN; otherwise the schedule picks the release up within
+# the hour. Secrets: GPG_PRIVATE_KEY (the armored signing key, required),
+# WINGET_TOKEN (optional: a classic token with public_repo, to open the
+# winget-pkgs pull request of each new version).
+name: Publish
+
+on:
+  repository_dispatch:
+    types: [dovy-release]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Newest release to publish, e.g. v0.1.1 (empty: the latest)"
+        required: false
+      force:
+        description: Publish even if the site is already at this release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  SITE: https://nassimus26.github.io/dovy-packages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.fetch.outputs.tag }}
+      publish: ${{ steps.fetch.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and check the packages
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ github.event.client_payload.tag || inputs.tag }}
+          FORCE: ${{ inputs.force || github.event_name == 'repository_dispatch' }}
+        run: |
+          tag="$(scripts/fetch-packages.sh "$RUNNER_TEMP/pkgs" "$WANTED")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -z "$tag" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          live="$(curl -fsS "$SITE/VERSION" 2>/dev/null || true)"
+          if [ "$live" = "$tag" ] && [ "$FORCE" != true ]; then
+            echo "The repositories already serve $tag"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Publishing $tag (live: ${live:-nothing})"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the repository tools
+        if: steps.fetch.outputs.publish == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils rpm createrepo-c >/dev/null
+      - name: Build the signed repositories
+        if: steps.fetch.outputs.publish == 'true'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          TAG: ${{ steps.fetch.outputs.tag }}
+        run: |
+          [ -n "$GPG_PRIVATE_KEY" ] || { echo "The GPG_PRIVATE_KEY secret is missing" >&2; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          install -d -m 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          fpr="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')"
+          SIGNING_KEY="$fpr" scripts/build-repos.sh "$RUNNER_TEMP/pkgs" _site
+          sed -e "s/@VERSION@/${TAG#v}/" -e "s/@FINGERPRINT@/$fpr/" site/index.html > _site/index.html
+          printf '%s' "$TAG" > _site/VERSION
+          touch _site/.nojekyll
+          rm -rf "$GNUPGHOME"
+      - name: Scoop and winget manifests
+        if: steps.fetch.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.fetch.outputs.tag }}
+        run: |
+          gh release download "$TAG" --repo nassimus26/dovy --pattern SHA256SUMS --dir "$RUNNER_TEMP/sums"
+          date="$(gh api "repos/nassimus26/dovy/releases/tags/$TAG" --jq '.published_at[0:10]')"
+          python3 scripts/render-manifests.py "$TAG" "$RUNNER_TEMP/sums/SHA256SUMS" "$date"
+          git add bucket winget
+          if git diff --cached --quiet; then
+            echo "Manifests already at $TAG"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -qm "dovy ${TAG#v}"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.fetch.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    needs: [build, deploy]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:24.04", kind: apt, runner: ubuntu-latest }
+          - { image: "ubuntu:22.04", kind: apt, runner: ubuntu-latest }
+          - { image: "debian:12", kind: apt, runner: ubuntu-latest }
+          - { image: "ubuntu:24.04", kind: apt, runner: ubuntu-24.04-arm }
+          - { image: "fedora:latest", kind: dnf, runner: ubuntu-latest }
+    name: ${{ matrix.kind }} on ${{ matrix.image }} (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install as the docs say
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          # GitHub Pages can take a minute to serve a new deployment.
+          if [ "${{ matrix.kind }}" = apt ]; then
+            apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
+          fi
+          for i in $(seq 1 30); do
+            [ "$(curl -fsS "$SITE/VERSION" || true)" = "$TAG" ] && break
+            sleep 10
+          done
+          if [ "${{ matrix.kind }}" = apt ]; then
+            install -d -m 0755 /etc/apt/keyrings
+            curl -fsSL "$SITE/dovy.gpg" -o /etc/apt/keyrings/dovy.gpg
+            curl -fsSL "$SITE/apt/dovy.sources" -o /etc/apt/sources.list.d/dovy.sources
+            apt-get update -qq
+            apt-get install -y gcc dovy
+          else
+            curl -fsSL -o /etc/yum.repos.d/dovy.repo "$SITE/rpm/dovy.repo"
+            dnf install -y gcc dovy
+          fi
+          dovy --version | grep -F "${TAG#v}"
+          cd /tmp && dovy new hello && cd hello && dovy run | grep -F "Hello, Dovy"
+
+  winget:
+    needs: [build, deploy]
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the winget-pkgs pull request
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          TAG: ${{ needs.build.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$WINGET_TOKEN" ]; then
+            echo "No WINGET_TOKEN secret: submit winget/manifests/n/NassimMoualek/Dovy/${TAG#v} to microsoft/winget-pkgs by hand."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/komac"
+          if gh release download --repo russellbanks/Komac --pattern '*x86_64-unknown-linux-gnu*.tar.gz' --dir "$RUNNER_TEMP/komac"; then
+            tar -xzf "$RUNNER_TEMP"/komac/*.tar.gz -C "$RUNNER_TEMP/komac"
+            komac="$(find "$RUNNER_TEMP/komac" -type f -name komac -perm -u+x | head -1)"
+          fi
+          if [ -z "${komac:-}" ]; then
+            cargo install --locked komac --root "$RUNNER_TEMP/komac"
+            komac="$RUNNER_TEMP/komac/bin/komac"
+          fi
+          base="https://github.com/nassimus26/dovy/releases/download/$TAG"
+          "$komac" update NassimMoualek.Dovy --version "${TAG#v}" \
+            --urls "$base/dovy-windows-x64.zip" "$base/dovy-windows-arm64.zip" \
+            --submit --token "$WINGET_TOKEN"
