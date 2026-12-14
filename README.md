@@ -16,6 +16,7 @@ The Linux packages need glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36,
 
 ```sh
 sudo install -d -m 0755 /etc/apt/keyrings
+# or in one line: curl -fsSL https://dovy.cc/apt.sh | sudo sh
 curl -fsSL https://nassimus26.github.io/dovy-packages/dovy.gpg | sudo tee /etc/apt/keyrings/dovy.gpg >/dev/null
 curl -fsSL https://nassimus26.github.io/dovy-packages/apt/dovy.sources | sudo tee /etc/apt/sources.list.d/dovy.sources >/dev/null
 sudo apt update && sudo apt install dovy

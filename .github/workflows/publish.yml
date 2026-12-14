@@ -125,7 +125,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: "ubuntu:24.04", kind: apt, runner: ubuntu-latest }
+          - { image: "ubuntu:24.04", kind: apt-script, runner: ubuntu-latest }
           - { image: "ubuntu:22.04", kind: apt, runner: ubuntu-latest }
           - { image: "debian:12", kind: apt, runner: ubuntu-latest }
           - { image: "ubuntu:24.04", kind: apt, runner: ubuntu-24.04-arm }
@@ -139,14 +139,18 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           # GitHub Pages can take a minute to serve a new deployment.
-          if [ "${{ matrix.kind }}" = apt ]; then
-            apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
-          fi
+          case "${{ matrix.kind }}" in
+            apt*) apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null ;;
+          esac
           for i in $(seq 1 30); do
             [ "$(curl -fsS "$SITE/VERSION" || true)" = "$TAG" ] && break
             sleep 10
           done
-          if [ "${{ matrix.kind }}" = apt ]; then
+          if [ "${{ matrix.kind }}" = apt-script ]; then
+            # The one-line setup the home page shows.
+            curl -fsSL https://dovy.cc/apt.sh | sh
+            apt-get install -y gcc dovy
+          elif [ "${{ matrix.kind }}" = apt ]; then
             install -d -m 0755 /etc/apt/keyrings
             curl -fsSL "$SITE/dovy.gpg" -o /etc/apt/keyrings/dovy.gpg
             curl -fsSL "$SITE/apt/dovy.sources" -o /etc/apt/sources.list.d/dovy.sources
