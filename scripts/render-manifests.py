@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the Scoop and winget manifests of a Dovy release.
+"""Writes the Scoop, winget and Nix manifests of a Dovy release.
 
     scripts/render-manifests.py TAG SHA256SUMS RELEASE_DATE
 
@@ -7,7 +7,7 @@ TAG is the release tag (v0.1.1), SHA256SUMS that release's checksum file,
 RELEASE_DATE its publication date (YYYY-MM-DD). Writes bucket/dovy.json
 (this repository is the Scoop bucket) and
 winget/manifests/n/NassimMoualek/Dovy/VERSION/*.yaml, the layout of
-microsoft/winget-pkgs. Fails if a Windows archive is missing from the
+microsoft/winget-pkgs, and nix/sources.json, which flake.nix reads. Fails if a Windows archive is missing from the
 checksums, so a release whose builds are still running is not published.
 """
 import json
@@ -130,7 +130,29 @@ ManifestType: defaultLocale
 ManifestVersion: {WINGET_SCHEMA}
 """
     )
-    print(f"bucket/dovy.json and {out} at {version}")
+    nix_systems = {
+        "x86_64-linux": "linux-x64",
+        "aarch64-linux": "linux-arm64",
+        "x86_64-darwin": "macos-x64",
+        "aarch64-darwin": "macos-arm64",
+    }
+    for target in nix_systems.values():
+        if f"dovy-{target}.tar.gz" not in sums:
+            sys.exit(f"{sums_path} has no checksum for dovy-{target}.tar.gz")
+    nix = {
+        "version": version,
+        "systems": {
+            system: {
+                "url": f"{base}/dovy-{target}.tar.gz",
+                "sha256": sums[f"dovy-{target}.tar.gz"],
+                "dir": f"dovy-{target}",
+            }
+            for system, target in nix_systems.items()
+        },
+    }
+    pathlib.Path("nix").mkdir(exist_ok=True)
+    pathlib.Path("nix/sources.json").write_text(json.dumps(nix, indent=2) + "\n")
+    print(f"bucket/dovy.json, nix/sources.json and {out} at {version}")
 
 
 if __name__ == "__main__":

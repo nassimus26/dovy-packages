@@ -8,6 +8,7 @@ Package repositories for the `dovy` command of [Dovy](https://dovy.cc), built fr
 | Fedora, RHEL (dnf, signed) | see below |
 | Windows (Scoop) | `scoop bucket add dovy https://github.com/nassimus26/dovy-packages` then `scoop install dovy` |
 | Windows (winget) | `winget install NassimMoualek.Dovy` (once [winget-pkgs](https://github.com/microsoft/winget-pkgs) has merged it) |
+| macOS, Linux (Nix) | `nix profile install github:nassimus26/dovy-packages` (flake.nix, the release's binaries) |
 | macOS, Linux (Homebrew) | `brew install nassimus26/dovy/dovy` ([tap](https://github.com/nassimus26/homebrew-dovy)) |
 
 The Linux packages need glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10 and later.

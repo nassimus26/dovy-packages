@@ -85,7 +85,7 @@ jobs:
           printf '%s' "$TAG" > _site/VERSION
           touch _site/.nojekyll
           rm -rf "$GNUPGHOME"
-      - name: Scoop and winget manifests
+      - name: Scoop, winget and Nix manifests
         if: steps.fetch.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,7 +94,7 @@ jobs:
           gh release download "$TAG" --repo nassimus26/dovy --pattern SHA256SUMS --dir "$RUNNER_TEMP/sums"
           date="$(gh api "repos/nassimus26/dovy/releases/tags/$TAG" --jq '.published_at[0:10]')"
           python3 scripts/render-manifests.py "$TAG" "$RUNNER_TEMP/sums/SHA256SUMS" "$date"
-          git add bucket winget
+          git add bucket winget nix
           if git diff --cached --quiet; then
             echo "Manifests already at $TAG"
           else
@@ -162,6 +162,13 @@ jobs:
           fi
           dovy --version | grep -F "${TAG#v}"
           cd /tmp && dovy new hello && cd hello && dovy run | grep -F "Hello, Dovy"
+
+  nix:
+    needs: [build, deploy]
+    if: needs.build.outputs.publish == 'true'
+    uses: ./.github/workflows/nix.yml
+    with:
+      ref: main
 
   winget:
     needs: [build, deploy]
