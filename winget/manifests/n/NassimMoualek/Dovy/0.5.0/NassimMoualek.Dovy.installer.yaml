@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+
+PackageIdentifier: NassimMoualek.Dovy
+PackageVersion: 0.5.0
+InstallerType: zip
+NestedInstallerType: portable
+MinimumOSVersion: 10.0.17763.0
+ReleaseDate: 2026-12-24
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/nassimus26/dovy/releases/download/v0.5.0/dovy-windows-x64.zip
+  InstallerSha256: A57D0591FC645FDD3FDC3F0140B2146696C862FE0F788B18134643C63BCBDEDC
+  NestedInstallerFiles:
+  - RelativeFilePath: dovy-windows-x64\dovy.exe
+    PortableCommandAlias: dovy
+- Architecture: arm64
+  InstallerUrl: https://github.com/nassimus26/dovy/releases/download/v0.5.0/dovy-windows-arm64.zip
+  InstallerSha256: 22FBB87A6B86E1B38F53E7D77A2076B861A74CBED23A8BA971B7810449D6848F
+  NestedInstallerFiles:
+  - RelativeFilePath: dovy-windows-arm64\dovy.exe
+    PortableCommandAlias: dovy
+ManifestType: installer
+ManifestVersion: 1.9.0
