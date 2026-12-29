@@ -1,18 +1,18 @@
 {
-    "version": "0.5.3",
+    "version": "0.5.4",
     "description": "Compiler, build tool and language server for the Dovy programming language",
     "homepage": "https://dovy.cc",
     "license": "MIT|Apache-2.0",
     "notes": "dovy build links programs with the Visual Studio Build Tools (Desktop development with C++) or LLVM.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.3/dovy-windows-x64.zip",
-            "hash": "b8172e7b85ce8af565e3ee0be22d1f72e9bf1bca4cdedbe38ddc1919e0dd15be",
+            "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.4/dovy-windows-x64.zip",
+            "hash": "045af5959868ef8175602795bc0a75b49fa810252db36994c52f9d15f6307126",
             "extract_dir": "dovy-windows-x64"
         },
         "arm64": {
-            "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.3/dovy-windows-arm64.zip",
-            "hash": "f997b227bdc09b50604228191d6dcff0675083d735ba6a0b7d81f2edfba6742e",
+            "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.4/dovy-windows-arm64.zip",
+            "hash": "14c02ca601a376b5a8de52c04e99cb4f23f47cb7e5e5128e8e3a580afd6ec7cc",
             "extract_dir": "dovy-windows-arm64"
         }
     },
