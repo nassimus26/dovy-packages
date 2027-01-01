@@ -1,24 +1,24 @@
 {
-  "version": "0.5.6",
+  "version": "0.5.7",
   "systems": {
     "x86_64-linux": {
-      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.6/dovy-linux-x64.tar.gz",
-      "sha256": "647adc41865e39caf2dd91def280240ad946d519fd525019a17c870d501d360c",
+      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.7/dovy-linux-x64.tar.gz",
+      "sha256": "8296eabecb019381a001732c0444407e392ad5d38fe9a6d77854f2da82fd72dc",
       "dir": "dovy-linux-x64"
     },
     "aarch64-linux": {
-      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.6/dovy-linux-arm64.tar.gz",
-      "sha256": "22abc49feffabc64e135cdac9e05d79adf1830255cc4ae0e6e4e2b57e2c3570d",
+      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.7/dovy-linux-arm64.tar.gz",
+      "sha256": "9fbbc444b0b6162e53d29bd1f9831634c6defb2ce85c8c2c6ee510d71c4f10e7",
       "dir": "dovy-linux-arm64"
     },
     "x86_64-darwin": {
-      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.6/dovy-macos-x64.tar.gz",
-      "sha256": "a3b0cbe256213602eb71aa7834c4e47a09a2b99e9588b20544e5846cff730fd1",
+      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.7/dovy-macos-x64.tar.gz",
+      "sha256": "0ca925e0e543099e149315b46767ce2ebc6b8929bc7beeb1f8a4c9e6fc812f77",
       "dir": "dovy-macos-x64"
     },
     "aarch64-darwin": {
-      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.6/dovy-macos-arm64.tar.gz",
-      "sha256": "d0db233b1837fc26894e0e1ef6bf847a026b4e695fd1daf591ab3c313272823b",
+      "url": "https://github.com/nassimus26/dovy/releases/download/v0.5.7/dovy-macos-arm64.tar.gz",
+      "sha256": "0772cc0dd8f573e4e4273bf3f3704e8ac839b34979e0e8c44ef25353a7d48797",
       "dir": "dovy-macos-arm64"
     }
   }
